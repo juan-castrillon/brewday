@@ -479,6 +479,15 @@ func (s *SummaryMemoryStore) AddMainFermentationEVG(id string, evg float32) erro
 }
 
 func (s *SummaryMemoryStore) AddPrimaryDuration(id string, duration float32) error {
-	//TODO: Implement
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	sum, err := s.getSummary(id)
+	if err != nil {
+		return err
+	}
+	if sum.MainFermentationInfo == nil {
+		sum.MainFermentationInfo = &summary.MainFermentationInfo{}
+	}
+	sum.MainFermentationInfo.Duration = duration
 	return nil
 }

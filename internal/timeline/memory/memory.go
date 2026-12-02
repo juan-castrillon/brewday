@@ -115,7 +115,17 @@ func (s *TimelineMemoryStore) GetTimeline(id string) ([]string, error) {
 
 // GetTimestampByTag retrieves a timestamp from from the recipe (id) timeline using a tag
 // This means only tagged events can be retrieved
-func (s *TimelineMemoryStore) GetTimestampByTag(id, tag string) (time.Time, error) {
-	// TODO: Implement, test also what happens if not found
-	return time.Now(), nil
+func (s *TimelineMemoryStore) GetTimestampByTag(id, tag string) (*time.Time, error) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	tl, err := s.getTimelineFromStore(id)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range tl.events {
+		if e.Tag == tag {
+			return &e.Timestamp, nil
+		}
+	}
+	return nil, errors.New("timestamp not found")
 }

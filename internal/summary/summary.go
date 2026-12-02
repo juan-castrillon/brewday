@@ -82,6 +82,7 @@ type MainFermentationInfo struct {
 	Alcohol    float32
 	DryHopInfo []*HopInfo
 	EVG        float32
+	Duration   float32
 }
 
 type SGMeasurement struct {

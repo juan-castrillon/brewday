@@ -278,7 +278,7 @@ func (r *SecondaryFermentationRouter) postBottleHandler(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	err = r.addPrimaryDuration(id, math.Round(primaryFermEnd.Sub(primaryFermStart).Hours()))
+	err = r.addPrimaryDuration(id, math.Round(primaryFermEnd.Sub(*primaryFermStart).Hours()))
 	if err != nil {
 		return err
 	}
