@@ -1,8 +1,6 @@
 # PLAN
 
 - Expand what can be put into a summary
-    - Yeast EVG (sumary data, not stat)
-    - Primary Duration (summary, not stat)
     - Dryhop duration  (summary, not stat)
     - Secondary Duration (summary, not stat)
     - Cooking Duration (stats)
@@ -16,5 +14,9 @@
 - Set up the template as a external resource instead of internal
     - This involves changing the structure as renderers are not format defined anymore
     - Idea: In the config add an array of objects to configure available templates and their names
+
+- Expand what can be put into a summary
+    - Yeast EVG (sumary data, not stat)
+    - Primary Duration (summary, not stat)
 
 # ToDo
