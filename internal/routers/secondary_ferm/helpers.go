@@ -77,6 +77,14 @@ func (r *SecondaryFermentationRouter) addSummaryFinishedTime(id string, t time.T
 	return nil
 }
 
+// addPrimaryDuration adds the duration of the primary ferm to the summary
+func (r *SecondaryFermentationRouter) addPrimaryDuration(id string, duration float64) error {
+	if r.SummaryStore != nil {
+		return r.SummaryStore.AddPrimaryDuration(id, float32(duration))
+	}
+	return nil
+}
+
 // CheckWatchers will check it watchers were set for a given recipe.
 // If they were not, it will fetch the notification dates from the store and set them up again
 // This method helps notifications be persistent in case of restarts.

@@ -278,8 +278,10 @@ func (r *SecondaryFermentationRouter) postBottleHandler(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	primaryFermDuration := math.Round(primaryFermEnd.Sub(primaryFermStart).Hours())
-	// TODO: Save this in the summary
+	err = r.addPrimaryDuration(id, math.Round(primaryFermEnd.Sub(primaryFermStart).Hours()))
+	if err != nil {
+		return err
+	}
 	return c.Redirect(http.StatusFound, c.Echo().Reverse("getSecondaryFermentationStart", id))
 }
 

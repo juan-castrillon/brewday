@@ -105,6 +105,7 @@ type SummaryStore interface {
 	AddEvaporation(id string, amount float32) error
 	AddEfficiency(id string, efficiencyPercentage float32) error
 	AddBrewingSystem(id, bs string) error
+	AddPrimaryDuration(id string, duration float32) error
 	GetSummary(id string) (*summary.Summary, error)
 	GetAllStats() (map[string]*summary.Statistics, error)
 	AddStatsExternal(recipeName string, stats *summary.Statistics) error

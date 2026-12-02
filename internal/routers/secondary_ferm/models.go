@@ -20,6 +20,7 @@ type SummaryStore interface {
 	AddPreBottlingVolume(id string, volume float32) error
 	AddBottling(id string, carbonation, alcohol, sugar, water, temp, vol, time_min float32, sugarType, notes string) error
 	AddSummarySecondary(id string, days int, notes string) error
+	AddPrimaryDuration(id string, duration float32) error
 	AddFinishedTime(id string, t time.Time) error
 }
 

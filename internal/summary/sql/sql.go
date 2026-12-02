@@ -331,6 +331,11 @@ func (s *SummaryPersistentStore) AddBrewingSystem(id, bs string) error {
 	return err
 }
 
+func (s *SummaryPersistentStore) AddPrimaryDuration(id string, duration float32) error {
+	//TODO: Implement
+	return nil
+}
+
 // GetSummary returns the summary
 func (s *SummaryPersistentStore) GetSummary(id string) (*summary.Summary, error) {
 	if id == "" {

@@ -477,3 +477,8 @@ func (s *SummaryMemoryStore) AddMainFermentationEVG(id string, evg float32) erro
 	sum.MainFermentationInfo.EVG = evg
 	return nil
 }
+
+func (s *SummaryMemoryStore) AddPrimaryDuration(id string, duration float32) error {
+	//TODO: Implement
+	return nil
+}
