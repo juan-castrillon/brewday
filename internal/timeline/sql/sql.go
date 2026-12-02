@@ -93,7 +93,12 @@ func (s *TimelinePersistentStore) Close() error {
 
 // GetTimestampByTag retrieves a timestamp from from the recipe (id) timeline using a tag
 // This means only tagged events can be retrieved
-func (s *TimelinePersistentStore) GetTimestampByTag(recipeID, tag string) (time.Time, error) {
-	// TODO: Implement, test also what happens if not found
-	return time.Now(), nil
+func (s *TimelinePersistentStore) GetTimestampByTag(recipeID, tag string) (*time.Time, error) {
+	var tsUnix int64
+	err := s.dbClient.QueryRow(`SELECT timestamp_unix FROM timelines WHERE recipe_id = ? AND tag = ? ORDER BY timestamp_unix DESC LIMIT 1`, recipeID, tag).Scan(&tsUnix)
+	if err != nil {
+		return nil, err
+	}
+	t := time.Unix(tsUnix, 0)
+	return &t, nil
 }

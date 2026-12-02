@@ -180,7 +180,7 @@ func TestGetTimeline(t *testing.T) {
 				for _, e := range tc.Expected {
 					t := time.Now().Unix()
 					times = append(times, t)
-					_, err := store.insertStatement.Exec(e, t, tc.RecipeID)
+					_, err := store.insertStatement.Exec(e, t, "", tc.RecipeID)
 					require.NoError(err)
 				}
 			}
@@ -312,7 +312,7 @@ func TestDeleteTimeline(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.Name, func(t *testing.T) {
 			for _, e := range tc.ToAdd {
-				_, err := store.insertStatement.Exec(e, time.Now().Unix(), tc.RecipeID)
+				_, err := store.insertStatement.Exec(e, time.Now().Unix(), "", tc.RecipeID)
 				require.NoError(err)
 			}
 			err := store.DeleteTimeline(tc.RecipeID)
@@ -323,6 +323,99 @@ func TestDeleteTimeline(t *testing.T) {
 				var event string
 				err = getSt.QueryRow(tc.RecipeID).Scan(&event)
 				require.ErrorIs(err, sql.ErrNoRows)
+			}
+		})
+	}
+}
+
+func TestGetTimestampByTag(t *testing.T) {
+	require := require.New(t)
+	fileName := strings.ToLower(strings.TrimSpace(t.Name())) + ".sqlite"
+	db, err := sql.Open("sqlite3", "file:"+fileName+"?_foreign_keys=true")
+	require.NoError(err)
+	provisionDB(t, db, []string{"recipe1", "recipe2", "recipe3", "recipe4", "r5"})
+	err = dbmigrations.RunMigrations(db, "migrations")
+	require.NoError(err)
+	store, err := NewTimelinePersistentStore(db)
+	require.NoError(err)
+	defer os.Remove(fileName)
+	type Event struct {
+		Message string
+		Tag     string
+		TS      time.Time
+	}
+	testCases := []struct {
+		Name     string
+		RecipeID string
+		ToAdd    []Event
+		Tag      string
+		Expected time.Time
+		Error    bool
+	}{
+		{
+			Name:     "Single match",
+			RecipeID: "1",
+			ToAdd: []Event{
+				{Message: "e1", TS: time.Date(2026, time.December, 24, 1, 2, 3, 0, time.UTC), Tag: ""},
+				{Message: "e2", TS: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC), Tag: "get_me"},
+			},
+			Tag:      "get_me",
+			Expected: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC),
+			Error:    false,
+		},
+		{
+			Name:     "Multiple tags",
+			RecipeID: "2",
+			ToAdd: []Event{
+				{Message: "e1", TS: time.Date(2026, time.December, 24, 1, 2, 3, 0, time.UTC), Tag: "not_me"},
+				{Message: "e2", TS: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC), Tag: "get_me"},
+			},
+			Tag:      "get_me",
+			Expected: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC),
+			Error:    false,
+		},
+		{
+			Name:     "Multiple matches gets more recent",
+			RecipeID: "3",
+			ToAdd: []Event{
+				{Message: "e1", TS: time.Date(2026, time.December, 24, 1, 2, 3, 0, time.UTC), Tag: "get_me"},
+				{Message: "e2", TS: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC), Tag: "get_me"},
+			},
+			Tag:      "get_me",
+			Expected: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC),
+			Error:    false,
+		},
+		{
+			Name:     "No matches",
+			RecipeID: "4",
+			ToAdd: []Event{
+				{Message: "e1", TS: time.Date(2026, time.December, 24, 1, 2, 3, 0, time.UTC), Tag: "not_me"},
+				{Message: "e2", TS: time.Date(2026, time.December, 24, 10, 20, 30, 0, time.UTC), Tag: "also_not"},
+			},
+			Tag:   "get_me",
+			Error: true,
+		},
+		{
+			Name:     "Empty store",
+			RecipeID: "5",
+			ToAdd:    []Event{},
+			Tag:      "get_me",
+			Error:    true,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			for _, e := range tc.ToAdd {
+				_, err := store.insertStatement.Exec(e.Message, e.TS.Unix(), e.Tag, tc.RecipeID)
+				require.NoError(err)
+			}
+			result, err := store.GetTimestampByTag(tc.RecipeID, tc.Tag)
+			if tc.Error {
+				require.Error(err)
+			} else {
+				require.NoError(err)
+				realResult := result.UTC()
+				require.Equal(tc.Expected.UTC(), realResult)
 			}
 		})
 	}

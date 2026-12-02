@@ -332,8 +332,11 @@ func (s *SummaryPersistentStore) AddBrewingSystem(id, bs string) error {
 }
 
 func (s *SummaryPersistentStore) AddPrimaryDuration(id string, duration float32) error {
-	//TODO: Implement
-	return nil
+	if id == "" {
+		return errors.New("invalid empty recipe id")
+	}
+	_, err := s.dbClient.Exec(`UPDATE summaries SET duration_primary_h = ? WHERE recipe_id == ?`, duration, id)
+	return err
 }
 
 // GetSummary returns the summary
@@ -343,7 +346,7 @@ func (s *SummaryPersistentStore) GetSummary(id string) (*summary.Summary, error)
 	}
 	var title string
 	var mash_notes, mash_rasts, lautern_info, hopping_vol_bb_notes, hopping_hops, hopping_vol_ab_notes, cooling_notes, pre_ferm_vols, yeast_start_temp, yeast_start_notes, main_ferm_sgs, main_ferm_dry_hops, bottling_sugar_type, bottling_notes, sec_ferm_notes sql.NullString
-	var mash_temp, hopping_vol_bb, hopping_vol_ab, cooling_temp, cooling_time, main_ferm_alcohol, bottling_pre_bottle_volume, bottling_carbonation, bottling_sugar_amount, bottling_water, bottling_temperature, bottling_alcohol, bottling_volume_bottled, evaporation, efficiency, lautern_duration, lautern_amount, bottling_time_min, main_ferm_yeast_attenuation sql.NullFloat64
+	var mash_temp, hopping_vol_bb, hopping_vol_ab, cooling_temp, cooling_time, main_ferm_alcohol, bottling_pre_bottle_volume, bottling_carbonation, bottling_sugar_amount, bottling_water, bottling_temperature, bottling_alcohol, bottling_volume_bottled, evaporation, efficiency, lautern_duration, lautern_amount, bottling_time_min, main_ferm_yeast_attenuation, duration_primary_h sql.NullFloat64
 	var sec_ferm_days sql.NullInt32
 	err := s.dbClient.QueryRow(
 		`SELECT title, mash_temp, mash_notes, mash_rasts,
@@ -352,7 +355,7 @@ func (s *SummaryPersistentStore) GetSummary(id string) (*summary.Summary, error)
 		cooling_notes, pre_ferm_vols, yeast_start_temp, yeast_start_notes,
 		main_ferm_sgs, main_ferm_alcohol, main_ferm_yeast_attenuation, main_ferm_dry_hops, bottling_pre_bottle_volume,
 		bottling_carbonation, bottling_sugar_amount, bottling_sugar_type, bottling_water, bottling_temperature,
-		bottling_alcohol, bottling_volume_bottled, bottling_time_min, bottling_notes, sec_ferm_days,
+		bottling_alcohol, bottling_volume_bottled, bottling_time_min, bottling_notes, sec_ferm_days, duration_primary_h,
 		sec_ferm_notes FROM summaries WHERE recipe_id == ?`, id).Scan(
 		&title, &mash_temp, &mash_notes, &mash_rasts,
 		&lautern_info, &lautern_duration, &lautern_amount, &hopping_vol_bb, &hopping_vol_bb_notes, &hopping_hops,
@@ -360,7 +363,7 @@ func (s *SummaryPersistentStore) GetSummary(id string) (*summary.Summary, error)
 		&cooling_notes, &pre_ferm_vols, &yeast_start_temp, &yeast_start_notes,
 		&main_ferm_sgs, &main_ferm_alcohol, &main_ferm_yeast_attenuation, &main_ferm_dry_hops, &bottling_pre_bottle_volume,
 		&bottling_carbonation, &bottling_sugar_amount, &bottling_sugar_type, &bottling_water, &bottling_temperature,
-		&bottling_alcohol, &bottling_volume_bottled, &bottling_time_min, &bottling_notes, &sec_ferm_days,
+		&bottling_alcohol, &bottling_volume_bottled, &bottling_time_min, &bottling_notes, &sec_ferm_days, &duration_primary_h,
 		&sec_ferm_notes,
 	)
 	if err != nil {
@@ -432,6 +435,7 @@ func (s *SummaryPersistentStore) GetSummary(id string) (*summary.Summary, error)
 			DryHopInfo: dryHopInfos,
 			Alcohol:    s.valueFromNullFloat(main_ferm_alcohol),
 			EVG:        s.valueFromNullFloat(main_ferm_yeast_attenuation),
+			Duration:   s.valueFromNullFloat(duration_primary_h),
 		},
 		BottlingInfo: &summary.BottlingInfo{
 			PreBottleVolume: s.valueFromNullFloat(bottling_pre_bottle_volume),

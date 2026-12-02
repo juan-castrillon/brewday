@@ -584,6 +584,7 @@ erDiagram
         TEXT bottling_notes
         INTEGER sec_ferm_days
         TEXT sec_ferm_notes
+        REAL duration_primary_h
         INTEGER recipe_id FK
     }
 

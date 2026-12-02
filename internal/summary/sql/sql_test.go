@@ -2053,7 +2053,8 @@ func TestGetSummary(t *testing.T) {
 						{Name: "Amarillo", Grams: 20, Alpha: 6.8, Time: 4, TimeUnit: "hours", Notes: "notes 14"},
 						{Name: "Galaxy", Grams: 40, Alpha: 5.8, Time: 3, TimeUnit: "hours", Notes: "notes 15"},
 					},
-					EVG: 80,
+					EVG:      80,
+					Duration: 30,
 				},
 				BottlingInfo: &summary.BottlingInfo{
 					PreBottleVolume: 12, Carbonation: 5.5, SugarAmount: 100, SugarType: "glucose", Water: 0.5,
@@ -2141,6 +2142,10 @@ func storeSummary(id string, summ *summary.Summary, store *SummaryPersistentStor
 		return err
 	}
 	err = store.AddMainFermentationEVG(id, summ.MainFermentationInfo.EVG)
+	if err != nil {
+		return err
+	}
+	err = store.AddPrimaryDuration(id, summ.MainFermentationInfo.Duration)
 	if err != nil {
 		return err
 	}
@@ -2478,4 +2483,47 @@ func TestDeleteStats(t *testing.T) {
 		})
 	}
 
+}
+
+func TestAddPrimaryDuration(t *testing.T) {
+	require := require.New(t)
+	fileName := strings.ToLower(strings.TrimSpace(t.Name())) + ".sqlite"
+	db, err := sql.Open("sqlite3", "file:"+fileName+"?_foreign_keys=true")
+	require.NoError(err)
+	provisionDB(t, db, []string{"recipe1", "recipe2", "recipe3", "recipe4"})
+	err = dbmigrations.RunMigrations(db, "migrations")
+	require.NoError(err)
+	store, err := NewSummaryPersistentStore(db)
+	require.NoError(err)
+	defer os.Remove(fileName)
+	for i := 1; i <= 3; i++ {
+		num := strconv.Itoa(i)
+		require.NoError(store.AddSummary(num, "t"+num))
+	}
+	getSt, err := db.Prepare(`SELECT duration_primary_h FROM summaries WHERE recipe_id = ?`)
+	require.NoError(err)
+	testCases := []struct {
+		Name     string
+		RecipeID string
+		Duration float32
+		Error    bool
+	}{
+		{Name: "Standard", RecipeID: "1", Duration: 10, Error: false},
+		{Name: "Float value", RecipeID: "1", Duration: 5.5, Error: false},
+		{Name: "Zero", RecipeID: "1", Duration: 0, Error: false},
+		{Name: "Empty recipeid", RecipeID: "", Duration: 10, Error: true},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			err = store.AddPrimaryDuration(tc.RecipeID, tc.Duration)
+			if tc.Error {
+				require.Error(err)
+			} else {
+				require.NoError(err)
+				var dur float32
+				require.NoError(getSt.QueryRow(tc.RecipeID).Scan(&dur))
+				require.InDelta(tc.Duration, dur, 0.001)
+			}
+		})
+	}
 }

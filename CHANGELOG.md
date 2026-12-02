@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add configuration option to input templates for the summary (`summary-templates`)
 - Add new data available for summaries:
   - Yeast attenuation (Apparent)
+  - Primary Fermentation Duration (Hours)
 
 ### Removed
 
